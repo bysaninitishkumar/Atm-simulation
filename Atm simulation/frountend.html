@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ATM Simulation</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: black;
+      color: greenyellow;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .atm-container {
+      width: 500px;
+      background: #222;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0px 0px 20px greenyellow;
+      position: relative;
+    }
+    .atm-screen {
+      background: black;
+      padding: 20px;
+      border: 2px solid greenyellow;
+      border-radius: 10px;
+      min-height: 300px;
+      position: relative;
+    }
+    button {
+      background: greenyellow;
+      color: black;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      border-radius: 5px;
+      font-size: 16px;
+    }
+    button:hover {
+      background: limegreen;
+    }
+    .blink {
+      animation: blinkAnim 1s infinite;
+    }
+    @keyframes blinkAnim {
+      0% { opacity: 1; }
+      50% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    .receipt {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #111;
+      color: greenyellow;
+      border: 2px solid greenyellow;
+      padding: 20px;
+      border-radius: 10px;
+      z-index: 1000;
+      min-width: 250px;
+      text-align: left;
+      box-shadow: 0 0 15px greenyellow;
+      animation: fadeInOut 3s forwards;
+    }
+    @keyframes fadeInOut {
+      0% { opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #111;
+      color: greenyellow;
+      border: 2px solid greenyellow;
+      padding: 20px;
+      border-radius: 10px;
+      z-index: 2000;
+      min-width: 300px;
+      text-align: center;
+      box-shadow: 0 0 20px greenyellow;
+    }
+    .hidden {
+      display: none;
+    }
+    #modal-input {
+      padding: 5px;
+      width: 80%;
+      margin: 10px 0;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid greenyellow;
+      background: black;
+      color: greenyellow;
+    }
+    #modal-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 10px;
+    }
+    .card-slot {
+      width: 120px;
+      height: 20px;
+      background: #111;
+      margin: 20px auto 0;
+      border: 2px solid #555;
+      border-radius: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card {
+      width: 100px;
+      height: 60px;
+      background: linear-gradient(135deg, #444, #999);
+      border-radius: 5px;
+      position: absolute;
+      left: 10px;
+      bottom: -70px;
+      transition: bottom 1s ease;
+    }
+    .card.inserted {
+      bottom: -5px;
+    }
+    .card.removed {
+      bottom: -70px;
+    }
+    #account-number {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      color: greenyellow;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="atm-container">
+    <div class="atm-screen">
+      <h2 id="atm-title">ATM Machine</h2>
+      <div id="atm-display">
+        <p class="blink">WELCOME TO ATM</p>
+      </div>
+    </div>
+    <div class="card-slot">
+      <div id="atm-card" class="card"></div>
+    </div>
+  </div>
+
+  <div id="atm-modal" class="modal hidden">
+    <div id="modal-content">
+      <p id="modal-message"></p>
+      <input type="text" id="modal-input" style="display:none;">
+      <div id="modal-buttons">
+        <button id="modal-ok">OK</button>
+        <button id="modal-cancel" style="display:none;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let loggedIn = false;
+    let accountNumber = "";
+    const modal = document.getElementById("atm-modal");
+    const modalMessage = document.getElementById("modal-message");
+    const modalInput = document.getElementById("modal-input");
+    const modalOk = document.getElementById("modal-ok");
+    const modalCancel = document.getElementById("modal-cancel");
+
+    window.onload = () => {
+      setTimeout(() => {
+        document.getElementById("atm-display").innerHTML = `
+          <p class="blink">Please insert your card</p>
+          <button onclick="insertCard()">Insert Card</button>
+        `;
+      }, 1000);
+    };
+
+    function insertCard() {
+      accountNumber = prompt("Enter your Account Number:");
+      if (!accountNumber) return alert("Account number required!");
+      let card = document.getElementById("atm-card");
+      card.classList.add("inserted");
+      card.classList.remove("removed");
+      setTimeout(() => { showPinScreen(); }, 500);
+    }
+
+    function showPinScreen() {
+      document.getElementById("atm-display").innerHTML = `
+        <div id="account-number">Account: ${accountNumber}</div>
+        <p>Please enter your PIN:</p>
+        <button onclick="askPin()">Enter PIN</button>
+      `;
+    }
+
+    function showModal(message, needInput = false, callback = null) {
+      modalMessage.textContent = message;
+      modalInput.style.display = needInput ? "block" : "none";
+      modalInput.value = "";
+      modalOk.textContent = "OK";
+      modalCancel.style.display = needInput ? "inline-block" : "none";
+      modal.classList.remove("hidden");
+
+      const closeModal = () => {
+        modal.classList.add("hidden");
+        modalOk.onclick = null;
+        modalCancel.onclick = null;
+      };
+
+      modalOk.onclick = () => {
+        const val = modalInput.value;
+        closeModal();
+        if (callback) callback(val);
+      };
+
+      modalCancel.onclick = () => {
+        closeModal();
+      };
+    }
+
+    function askPin() {
+      showModal("Enter your 4-digit PIN:", true, async (value) => {
+        try {
+          const res = await fetch("http://localhost:8080/api/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ account_no: accountNumber, pin: value })
+          });
+          const data = await res.json();
+          if (data.success) {
+            loggedIn = true;
+            showMenu();
+          } else {
+            showModal(data.message, false);
+          }
+        } catch (err) {
+          showModal("Server error!", false);
+        }
+      });
+    }
+
+    function showMenu() {
+      document.getElementById("atm-display").innerHTML = `
+        <div id="account-number">Account: ${accountNumber}</div>
+        <h3>Main Menu</h3>
+        <div class="menu-buttons">
+          <button onclick="checkBalance()">Balance</button>
+          <button onclick="deposit()">Deposit</button>
+          <button onclick="withdraw()">Withdraw</button>
+          <button onclick="resetPin()">Reset PIN</button>
+          <button onclick="logout()">Exit</button>
+        </div>
+      `;
+    }
+
+    async function checkBalance() {
+      try {
+        const res = await fetch(`http://localhost:8080/api/balance/${accountNumber}`);
+        const data = await res.json();
+        showModal(`Your current balance: ₹${data.balance ?? 0}`, false);
+        showReceipt("Check Balance", data.balance);
+      } catch (err) {
+        showModal("Server error!", false);
+      }
+    }
+
+    async function deposit() {
+      showModal("Enter amount to deposit:", true, async (value) => {
+        const amount = parseFloat(value);
+        if (amount <= 0 || isNaN(amount)) {
+          showModal("Invalid amount!", false);
+          return;
+        }
+        try {
+          const res = await fetch("http://localhost:8080/api/deposit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ account_no: accountNumber, amount })
+          });
+          const data = await res.json();
+          showModal(data.message, false);
+          showReceipt("Deposit", amount);
+        } catch (err) {
+          showModal("Server error!", false);
+        }
+      });
+    }
+
+    async function withdraw() {
+      showModal("Enter amount to withdraw:", true, async (value) => {
+        const amount = parseFloat(value);
+        if (amount <= 0 || isNaN(amount)) {
+          showModal("Invalid amount!", false);
+          return;
+        }
+        try {
+          const res = await fetch("http://localhost:8080/api/withdraw", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ account_no: accountNumber, amount })
+          });
+          const data = await res.json();
+          showModal(data.message, false);
+          showReceipt("Withdraw", amount);
+        } catch (err) {
+          showModal("Server error!", false);
+        }
+      });
+    }
+
+    async function resetPin() {
+      showModal("Enter new 4-digit PIN:", true, async (value) => {
+        if (value.length !== 4) {
+          showModal("PIN must be 4 digits!", false);
+          return;
+        }
+        try {
+          const res = await fetch("http://localhost:8080/api/resetpin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ account_no: accountNumber, newpin: value })
+          });
+          const data = await res.json();
+          showModal(data.message, false);
+        } catch (err) {
+          showModal("Server error!", false);
+        }
+      });
+    }
+
+    function logout() {
+      document.getElementById("atm-display").innerHTML = `
+        <h3>Thank you for using our ATM!</h3>
+        <p>Please remove your card.</p>
+        <button onclick="removeCard()">Remove Card</button>
+      `;
+      loggedIn = false;
+    }
+
+    function removeCard() {
+      let card = document.getElementById("atm-card");
+      card.classList.remove("inserted");
+      card.classList.add("removed");
+      setTimeout(() => {
+        document.getElementById("atm-display").innerHTML = `
+          <p class="blink">Please insert your card</p>
+          <button onclick="insertCard()">Insert Card</button>
+        `;
+      }, 500);
+    }
+
+    function showReceipt(transactionType, amount) {
+      let receipt = document.createElement("div");
+      receipt.className = "receipt";
+      receipt.innerHTML = `
+        <h4>Transaction Receipt</h4>
+        <p>Type: ${transactionType}</p>
+        ${amount !== undefined ? `<p>Amount: ₹${amount}</p>` : ""}
+      `;
+      document.body.appendChild(receipt);
+      setTimeout(() => { document.body.removeChild(receipt); }, 3000);
+    }
+  </script>
+</body>
+</html>
